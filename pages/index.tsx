@@ -1,78 +1,79 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { useState } from 'react';
+import Head from 'next/head';
 
 export default function Home() {
+  const [url, setUrl] = useState('');
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  const analyzeProfile = async () => {
+    if (!url) return alert("Please enter a URL");
+    setLoading(true);
+    const username = url.split('/').filter(Boolean).pop();
+    
+    try {
+      const userRes = await fetch(`https://api.github.com/users/${username}`);
+      const repoRes = await fetch(`https://api.github.com/users/${username}/repos?per_page=100`);
+      
+      const profile = await userRes.json();
+      const repos = await repoRes.json();
+
+      // Mission Logic: Objective GitHub Portfolio Score 
+      let score = 0;
+      if (profile.bio) score += 15; 
+      if (repos.length > 0) {
+        const hasReadmes = repos.filter((r: any) => r.description || r.has_issues).length;
+        score += Math.min(35, (hasReadmes / repos.length) * 35);
+      }
+      if (profile.public_repos > 5) score += 20;
+      if (profile.followers > 0) score += 30;
+
+      setData({ profile, repos, score: Math.round(score) });
+    } catch (err) {
+      alert("Error fetching profile. Check the username.");
+    }
+    setLoading(false);
+  };
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black`}
-    >
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the index.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div style={{ backgroundColor: '#0f172a', color: 'white', minHeight: '100vh', padding: '40px', fontFamily: 'sans-serif' }}>
+      <Head><title>GitHub Portfolio Analyzer</title></Head>
+
+      <div style={{ maxWidth: '600px', margin: '0 auto' }}>
+        <h1 style={{ color: '#60a5fa', textAlign: 'center' }}>GitHub Portfolio Analyzer</h1>
+        <p style={{ textAlign: 'center', color: '#94a3b8', marginBottom: '30px' }}>Turn Repositories into Recruiter-Ready Proof [cite: 5]</p>
+
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+          <input 
+            style={{ flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#1e293b', color: 'white' }}
+            placeholder="Enter GitHub URL (e.g. https://github.com/user)"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+          />
+          <button 
+            onClick={analyzeProfile}
+            style={{ padding: '12px 24px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs/pages/getting-started?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            {loading ? 'Analyzing...' : 'Analyze'}
+          </button>
         </div>
-      </main>
+
+        {data && (
+          <div style={{ backgroundColor: '#1e293b', padding: '30px', borderRadius: '16px', border: '1px solid #334155' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2>Portfolio Score [cite: 23]</h2>
+              <h2 style={{ color: '#4ade80' }}>{data.score}/100</h2>
+            </div>
+
+            <h3 style={{ color: '#60a5fa', marginTop: '20px' }}>Actionable Suggestions [cite: 25, 47]</h3>
+            <ul style={{ lineHeight: '1.8' }}>
+              <li>🚩 {data.score < 70 ? "Improve READMEs to signal skills clearly." : "Ensure projects highlight business impact."} [cite: 14, 18, 25]</li>
+              {!data.profile.bio && <li>🚩 Add a bio to help recruiters evaluate your story. [cite: 12, 25]</li>}
+              <li>💡 Use "Pinned Repositories" to highlight technical depth. [cite: 35, 63]</li>
+            </ul>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
